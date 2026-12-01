@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Daylist — To-Do List App</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="page-wrapper">
+    <div class="app-shell">
+      <!-- Left Sidebar -->
+      <aside class="sidebar" aria-label="Task navigation">
+        <button type="button" id="brand-reset-btn" class="brand" title="Show all tasks">
+          <span class="brand-icon" aria-hidden="true">+</span>
+          <span class="brand-name">Daylist</span>
+        </button>
+
+        <div class="sidebar-section">
+          <p class="sidebar-label">MENU</p>
+          <nav class="sidebar-nav" aria-label="Task status filters">
+            <button
+              type="button"
+              class="nav-item btn-filter active"
+              data-filter="all"
+              aria-pressed="true"
+            >
+              <span class="nav-icon" aria-hidden="true">&#9776;</span>
+              <span>My tasks</span>
+            </button>
+            <button
+              type="button"
+              class="nav-item btn-filter"
+              data-filter="pending"
+              aria-pressed="false"
+            >
+              <span class="nav-icon" aria-hidden="true">&#9719;</span>
+              <span>Upcoming</span>
+            </button>
+            <button
+              type="button"
+              class="nav-item btn-filter"
+              data-filter="completed"
+              aria-pressed="false"
+            >
+              <span class="nav-icon" aria-hidden="true">&#10003;</span>
+              <span>Completed</span>
+            </button>
+            <button
+              type="button"
+              id="nav-daily-btn"
+              class="nav-item"
+            >
+              <span class="nav-icon" aria-hidden="true">&#8635;</span>
+              <span>Daily Work</span>
+            </button>
+            <button
+              type="button"
+              id="nav-weekly-btn"
+              class="nav-item"
+            >
+              <span class="nav-icon" aria-hidden="true">&#128202;</span>
+              <span>Weekly Report</span>
+            </button>
+          </nav>
+        </div>
+
+        <div class="sidebar-section">
+          <p class="sidebar-label">MY LISTS</p>
+          <div class="sidebar-lists" role="group" aria-label="Filter by category">
+            <button type="button" class="list-item btn-category-filter" data-category="Personal" aria-pressed="false">
+              <span class="list-dot dot-personal" aria-hidden="true"></span>
+              <span>Personal</span>
+            </button>
+            <button type="button" class="list-item btn-category-filter" data-category="School" aria-pressed="false">
+              <span class="list-dot dot-school" aria-hidden="true"></span>
+              <span>School</span>
+            </button>
+            <button type="button" class="list-item btn-category-filter" data-category="Projects" aria-pressed="false">
+              <span class="list-dot dot-projects" aria-hidden="true"></span>
+              <span>Projects</span>
+            </button>
+            <button type="button" class="list-item btn-category-filter" data-category="Work" aria-pressed="false">
+              <span class="list-dot dot-work" aria-hidden="true"></span>
+              <span>Work</span>
+            </button>
+            <button type="button" class="list-item btn-category-filter" data-category="Shopping" aria-pressed="false">
+              <span class="list-dot dot-shopping" aria-hidden="true"></span>
+              <span>Shopping</span>
+            </button>
+            <button type="button" class="list-item btn-category-filter" data-category="Other" aria-pressed="false">
+              <span class="list-dot dot-other" aria-hidden="true"></span>
+              <span>Other</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="sidebar-footer">
+          <div class="workspace-badge">
+            <span class="workspace-avatar" aria-hidden="true">A</span>
+            <div class="workspace-info">
+              <span class="workspace-name">My workspace</span>
+              <span class="workspace-plan">Saved locally</span>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Main Dashboard Area -->
+      <main class="main-panel">
+        <header class="top-header">
+          <div class="greeting-block">
+            <p id="current-date" class="date-text"></p>
+            <h1 id="greeting-title" class="greeting-title">Good morning! &#10024;</h1>
+            <p class="greeting-subtitle">Here's your plan for today. One step at a time.</p>
+            <p id="dashboard-summary" class="dashboard-summary" aria-live="polite"></p>
+          </div>
+
+          <div class="top-actions">
+            <button
+              type="button"
+              id="search-toggle-btn"
+              class="icon-circle-btn"
+              aria-label="Focus search tasks"
+              title="Search tasks"
+            >
+              &#128269;
+            </button>
+            <button
+              type="button"
+              id="theme-toggle"
+              class="icon-circle-btn"
+              aria-label="Toggle dark mode"
+              aria-pressed="false"
+              title="Toggle dark mode"
+            >
+              &#9680;
+            </button>
+          </div>
+        </header>
+
+        <!-- Summary Stat Cards -->
+        <section class="stats-grid" aria-label="Task summary">
+          <div class="stat-card stat-completed">
+            <div class="stat-head">
+              <span class="stat-icon stat-icon-purple" aria-hidden="true">&#10003;</span>
+              <span class="stat-label">Completed</span>
+            </div>
+            <div class="stat-value-row">
+              <strong id="completed-count" class="stat-number">0</strong>
+              <span class="stat-unit">tasks done</span>
+            </div>
+          </div>
+
+          <div class="stat-card stat-pending">
+            <div class="stat-head">
+              <span class="stat-icon stat-icon-green" aria-hidden="true">&#9719;</span>
+              <span class="stat-label">Still to do</span>
+            </div>
+            <div class="stat-value-row">
+              <strong id="pending-count" class="stat-number">0</strong>
+              <span class="stat-unit">tasks left</span>
+            </div>
+          </div>
+
+          <div class="stat-card stat-progress">
+            <div class="stat-head">
+              <span class="stat-icon stat-icon-orange" aria-hidden="true">&#10022;</span>
+              <span class="stat-label">Today's progress</span>
+            </div>
+            <div class="progress-row">
+              <strong id="progress-percent" class="stat-number">0%</strong>
+              <div class="progress-track" aria-hidden="true">
+                <div id="progress-fill" class="progress-fill"></div>
+              </div>
+            </div>
+            <p id="today-progress-note" class="stat-subnote">0 done • 0 pending</p>
+          </div>
+
+          <div class="stat-card stat-streak">
+            <div class="stat-head">
+              <span class="stat-icon stat-icon-streak" aria-hidden="true">&#128293;</span>
+              <span class="stat-label">Daily streak</span>
+            </div>
+            <div class="stat-value-row">
+              <strong id="streak-count" class="stat-number">0</strong>
+              <span id="streak-unit" class="stat-unit">days</span>
+            </div>
+            <p id="streak-note" class="stat-subnote">Complete daily work today</p>
+          </div>
+        </section>
+
+        <!-- Tasks Header & Quick Add CTA -->
+        <div class="tasks-toolbar">
+          <h2 id="list-heading" class="section-heading">Today's tasks</h2>
+          <button type="button" id="quick-add-btn" class="btn btn-primary-pill">
+            + Add task
+          </button>
+        </div>
+
+        <!-- Add Task Form -->
+        <form id="task-form" class="task-form" novalidate>
+          <div class="add-bar">
+            <label for="task-input" class="sr-only">New Task</label>
+            <span class="add-plus" aria-hidden="true">+</span>
+            <input
+              type="text"
+              id="task-input"
+              class="add-input"
+              placeholder="Add a new task"
+              autocomplete="off"
+            />
+            <button type="submit" class="btn btn-enter">Enter &#8629;</button>
+          </div>
+
+          <div class="task-meta-fields">
+            <div class="input-group">
+              <label for="category-input" class="input-label">Category</label>
+              <select id="category-input" class="text-input">
+                <option value="Personal">Personal</option>
+                <option value="School">School</option>
+                <option value="Projects">Projects</option>
+                <option value="Work">Work</option>
+                <option value="Shopping">Shopping</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
+
+            <div class="input-group">
+              <label for="priority-input" class="input-label">Priority</label>
+              <select id="priority-input" class="text-input">
+                <option value="Low">Low</option>
+                <option value="Medium" selected>Medium</option>
+                <option value="High">High</option>
+              </select>
+            </div>
+
+            <div class="input-group">
+              <label for="due-date-input" class="input-label">Due Date</label>
+              <input type="date" id="due-date-input" class="text-input" />
+            </div>
+
+            <div class="input-group">
+              <label for="due-time-input" class="input-label">Due Time</label>
+              <input type="time" id="due-time-input" class="text-input" />
+            </div>
+          </div>
+
+          <p id="form-message" class="form-message" role="alert" aria-live="polite"></p>
+        </form>
+
+        <!-- Search & Status Filter Pills -->
+        <section class="filter-search-bar" aria-label="Search and filter tasks">
+          <div class="search-box">
+            <label for="search-input" class="sr-only">Search Tasks</label>
+            <input
+              type="search"
+              id="search-input"
+              class="text-input search-input"
+              placeholder="Search tasks by name..."
+              autocomplete="off"
+            />
+          </div>
+
+          <div class="filter-pills" role="group" aria-label="Status filters">
+            <button type="button" class="pill-btn btn-filter active" data-filter="all" aria-pressed="true">
+              All
+            </button>
+            <button type="button" class="pill-btn btn-filter" data-filter="pending" aria-pressed="false">
+              Pending
+            </button>
+            <button type="button" class="pill-btn btn-filter" data-filter="completed" aria-pressed="false">
+              Completed
+            </button>
+          </div>
+        </section>
+
+        <!-- Task List -->
+        <section class="list-section" aria-label="Task list">
+          <ul id="task-list" class="task-list"></ul>
+          <p id="empty-state" class="empty-state" hidden></p>
+        </section>
+
+        <!-- Daily Work (Recurring Daily Tasks) -->
+        <section id="daily-work-section" class="daily-work-section" aria-label="Daily Work recurring tasks">
+          <div class="daily-header">
+            <div>
+              <h2 class="section-heading">Daily Work</h2>
+              <p class="daily-subtitle">
+                Set tasks once (like Homework or Exercise) — they auto-add fresh every new day.
+              </p>
+            </div>
+          </div>
+
+          <form id="daily-form" class="daily-form" novalidate>
+            <div class="daily-form-grid">
+              <div class="input-group daily-name-group">
+                <label for="daily-input" class="input-label">Daily Task</label>
+                <input
+                  type="text"
+                  id="daily-input"
+                  class="text-input"
+                  placeholder="e.g. Homework or Exercise"
+                  autocomplete="off"
+                />
+              </div>
+
+              <div class="input-group">
+                <label for="daily-category-input" class="input-label">Category</label>
+                <select id="daily-category-input" class="text-input">
+                  <option value="Personal">Personal</option>
+                  <option value="School">School</option>
+                  <option value="Projects">Projects</option>
+                  <option value="Work">Work</option>
+                  <option value="Shopping">Shopping</option>
+                  <option value="Other">Other</option>
+                </select>
+              </div>
+
+              <div class="input-group">
+                <label for="daily-priority-input" class="input-label">Priority</label>
+                <select id="daily-priority-input" class="text-input">
+                  <option value="Low">Low</option>
+                  <option value="Medium" selected>Medium</option>
+                  <option value="High">High</option>
+                </select>
+              </div>
+
+              <button type="submit" class="btn btn-primary-pill daily-add-btn">
+                + Add Daily
+              </button>
+            </div>
+            <p id="daily-message" class="form-message" role="alert" aria-live="polite"></p>
+          </form>
+
+          <ul id="daily-template-list" class="daily-template-list"></ul>
+          <p id="daily-empty-state" class="empty-state" hidden>
+            No daily tasks set yet. Add one above to repeat every day!
+          </p>
+        </section>
+
+        <!-- Weekly Performance Dashboard -->
+        <section id="weekly-performance-section" class="weekly-section" aria-label="Weekly Performance dashboard">
+          <div class="weekly-header">
+            <div>
+              <h2 class="section-heading">Weekly Performance</h2>
+              <p id="weekly-range-label" class="weekly-range-label"></p>
+            </div>
+
+            <div class="weekly-nav" role="group" aria-label="Select week">
+              <button type="button" id="prev-week-btn" class="btn btn-action">&lsaquo; Prev</button>
+              <button type="button" id="this-week-btn" class="btn btn-action">This Week</button>
+              <button type="button" id="next-week-btn" class="btn btn-action">Next &rsaquo;</button>
+            </div>
+          </div>
+
+          <div class="weekly-summary-grid">
+            <div class="weekly-metric-card">
+              <span class="weekly-metric-label">Completed</span>
+              <strong id="weekly-completed-count" class="weekly-metric-value">0</strong>
+            </div>
+            <div class="weekly-metric-card">
+              <span class="weekly-metric-label">Pending</span>
+              <strong id="weekly-pending-count" class="weekly-metric-value">0</strong>
+            </div>
+            <div class="weekly-metric-card weekly-metric-progress">
+              <div class="weekly-progress-top">
+                <span class="weekly-metric-label">Weekly Completion</span>
+                <strong id="weekly-percent" class="weekly-percent-text">0%</strong>
+              </div>
+              <div class="progress-track weekly-progress-track" aria-hidden="true">
+                <div id="weekly-progress-fill" class="progress-fill weekly-progress-fill"></div>
+              </div>
+              <p id="weekly-comparison" class="weekly-comparison" hidden></p>
+            </div>
+          </div>
+
+          <!-- 7-Day Bar Chart -->
+          <div class="weekly-card">
+            <h3 class="weekly-subheading">Daily Completions (Mon - Sun)</h3>
+            <div id="weekly-bar-chart" class="weekly-bar-chart" role="img" aria-label="Tasks completed per day"></div>
+          </div>
+
+          <!-- Daily Work & Category Summaries -->
+          <div class="weekly-details-grid">
+            <div class="weekly-card">
+              <h3 class="weekly-subheading">Daily Work Summary</h3>
+              <div id="weekly-daily-summary" class="weekly-daily-summary"></div>
+            </div>
+
+            <div class="weekly-card">
+              <h3 class="weekly-subheading">Category Summary</h3>
+              <ul id="weekly-category-list" class="weekly-category-list"></ul>
+            </div>
+          </div>
+        </section>
+
+        <footer class="main-footer">
+          <p id="motivation-text" class="motivation-text">
+            You're making great progress. Keep it up! &#127807;
+          </p>
+        </footer>
+      </main>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
