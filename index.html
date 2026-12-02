@@ -181,13 +181,34 @@
         </div>
 
         <div class="sidebar-footer">
-          <div class="workspace-badge">
-            <span class="workspace-avatar" aria-hidden="true">A</span>
+          <button
+            type="button"
+            id="user-profile-btn"
+            class="workspace-badge workspace-badge-btn"
+            title="Click to change your name"
+          >
+            <span id="user-avatar" class="workspace-avatar" aria-hidden="true">G</span>
             <div class="workspace-info">
-              <span class="workspace-name">My workspace</span>
-              <span class="workspace-plan">Saved locally</span>
+              <span id="user-name-display" class="workspace-name">Genelia</span>
+              <span class="workspace-plan">Click to edit name</span>
             </div>
-          </div>
+          </button>
+
+          <form id="user-name-form" class="user-name-form" hidden>
+            <label for="user-name-input" class="sr-only">Your Name</label>
+            <input
+              type="text"
+              id="user-name-input"
+              class="text-input user-name-input"
+              placeholder="Enter your name"
+              maxlength="30"
+              autocomplete="off"
+            />
+            <div class="user-name-actions">
+              <button type="submit" class="btn btn-save user-save-btn">Save</button>
+              <button type="button" id="user-name-cancel" class="btn btn-cancel user-cancel-btn">Cancel</button>
+            </div>
+          </form>
         </div>
       </aside>
 
@@ -196,7 +217,7 @@
         <header class="top-header">
           <div class="greeting-block">
             <p id="current-date" class="date-text"></p>
-            <h1 id="greeting-title" class="greeting-title">Good morning! &#10024;</h1>
+            <h1 id="greeting-title" class="greeting-title">Welcome, Genelia! &#10024;</h1>
             <p class="greeting-subtitle">Here's your plan for today. One step at a time.</p>
             <p id="dashboard-summary" class="dashboard-summary" aria-live="polite"></p>
           </div>

@@ -527,6 +527,53 @@ body {
   padding: 8px;
 }
 
+.workspace-badge-btn {
+  width: 100%;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.workspace-badge-btn:hover {
+  background-color: var(--bg-hover);
+  border-color: var(--border-light);
+}
+
+.workspace-badge-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.user-name-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px;
+  border-radius: 12px;
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-input);
+}
+
+.user-name-input {
+  padding: 6px 9px;
+  font-size: 0.84rem;
+}
+
+.user-name-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.user-save-btn,
+.user-cancel-btn {
+  flex: 1;
+  padding: 5px 8px;
+  font-size: 0.78rem;
+}
+
 .workspace-avatar {
   width: 32px;
   height: 32px;

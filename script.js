@@ -3,6 +3,8 @@ const STORAGE_KEY = "todo_list_tasks";
 const DAILY_TEMPLATES_KEY = "todo_list_daily_templates";
 const STREAK_STORAGE_KEY = "todo_list_daily_streak";
 const THEME_STORAGE_KEY = "todo_list_theme";
+const USER_NAME_KEY = "todo_list_user_name";
+const DEFAULT_USER_NAME = "Genelia";
 
 const CATEGORIES = ["Personal", "School", "Projects", "Work", "Shopping", "Other"];
 const PRIORITIES = ["Low", "Medium", "High"];
@@ -11,6 +13,12 @@ const PRIORITIES = ["Low", "Medium", "High"];
 const brandResetBtn = document.getElementById("brand-reset-btn");
 const navDailyBtn = document.getElementById("nav-daily-btn");
 const navWeeklyBtn = document.getElementById("nav-weekly-btn");
+const userProfileBtn = document.getElementById("user-profile-btn");
+const userAvatarEl = document.getElementById("user-avatar");
+const userNameDisplayEl = document.getElementById("user-name-display");
+const userNameForm = document.getElementById("user-name-form");
+const userNameInput = document.getElementById("user-name-input");
+const userNameCancelBtn = document.getElementById("user-name-cancel");
 const currentDateEl = document.getElementById("current-date");
 const greetingTitleEl = document.getElementById("greeting-title");
 const dashboardSummaryEl = document.getElementById("dashboard-summary");
@@ -70,6 +78,7 @@ const weeklyCategoryListEl = document.getElementById("weekly-category-list");
 let tasks = loadTasks();
 let dailyTemplates = loadDailyTemplates();
 let dailyStreak = loadStreak();
+let userName = loadUserName();
 let currentFilter = "all"; // "all" | "pending" | "completed"
 let currentCategory = "all"; // "all" | category name
 let searchQuery = "";
@@ -366,6 +375,39 @@ function saveTheme(theme) {
   }
 }
 
+// Load saved user name safely
+function loadUserName() {
+  try {
+    const savedName = localStorage.getItem(USER_NAME_KEY);
+    return savedName && savedName.trim() ? savedName.trim() : DEFAULT_USER_NAME;
+  } catch (error) {
+    console.error("Could not load user name from Local Storage:", error);
+    return DEFAULT_USER_NAME;
+  }
+}
+
+// Save user name to Local Storage
+function saveUserName(name) {
+  try {
+    localStorage.setItem(USER_NAME_KEY, name);
+  } catch (error) {
+    console.error("Could not save user name to Local Storage:", error);
+  }
+}
+
+// Update Welcome greeting and sidebar user badge
+function updateUserGreeting() {
+  if (greetingTitleEl) {
+    greetingTitleEl.textContent = `Welcome, ${userName}! \u2728`;
+  }
+  if (userNameDisplayEl) {
+    userNameDisplayEl.textContent = userName;
+  }
+  if (userAvatarEl) {
+    userAvatarEl.textContent = userName.charAt(0).toUpperCase();
+  }
+}
+
 // Set current date and greeting in header
 function updateHeaderDate() {
   const now = new Date();
@@ -378,13 +420,7 @@ function updateHeaderDate() {
     });
   }
 
-  if (greetingTitleEl) {
-    const hour = now.getHours();
-    let greeting = "Good morning!";
-    if (hour >= 12 && hour < 17) greeting = "Good afternoon!";
-    else if (hour >= 17) greeting = "Good evening!";
-    greetingTitleEl.textContent = `${greeting} \u2728`;
-  }
+  updateUserGreeting();
 }
 
 // Show or clear friendly messages
@@ -1686,6 +1722,47 @@ themeToggleBtn.addEventListener("click", () => {
   applyTheme(nextTheme);
   saveTheme(nextTheme);
 });
+
+if (userProfileBtn && userNameForm && userNameInput) {
+  userProfileBtn.addEventListener("click", () => {
+    userProfileBtn.hidden = true;
+    userNameForm.hidden = false;
+    userNameInput.value = userName;
+    userNameInput.focus();
+    userNameInput.setSelectionRange(
+      userNameInput.value.length,
+      userNameInput.value.length
+    );
+  });
+
+  userNameForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const nextName = userNameInput.value.trim();
+    if (!nextName) {
+      userNameInput.focus();
+      return;
+    }
+    userName = nextName;
+    saveUserName(userName);
+    updateUserGreeting();
+    userNameForm.hidden = true;
+    userProfileBtn.hidden = false;
+  });
+
+  userNameForm.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") {
+      userNameForm.hidden = true;
+      userProfileBtn.hidden = false;
+    }
+  });
+}
+
+if (userNameCancelBtn && userNameForm && userProfileBtn) {
+  userNameCancelBtn.addEventListener("click", () => {
+    userNameForm.hidden = true;
+    userProfileBtn.hidden = false;
+  });
+}
 
 // Initialize date, theme, daily tasks, streak, and UI on page load
 updateHeaderDate();
