@@ -142,6 +142,7 @@
               type="button"
               id="nav-weekly-btn"
               class="nav-item"
+              aria-pressed="false"
             >
               <span class="nav-icon" aria-hidden="true">&#128202;</span>
               <span>Weekly Report</span>
@@ -223,7 +224,8 @@
           </div>
         </header>
 
-        <!-- Summary Stat Cards -->
+        <div id="tasks-view" class="tasks-view">
+          <!-- Summary Stat Cards -->
         <section class="stats-grid" aria-label="Task summary">
           <div class="stat-card stat-completed">
             <div class="stat-head">
@@ -422,9 +424,10 @@
             No daily tasks set yet. Add one above to repeat every day!
           </p>
         </section>
+        </div>
 
         <!-- Weekly Performance Dashboard -->
-        <section id="weekly-performance-section" class="weekly-section" aria-label="Weekly Performance dashboard">
+        <section id="weekly-performance-section" class="weekly-section" aria-label="Weekly Performance dashboard" hidden>
           <div class="weekly-header">
             <div>
               <h2 class="section-heading">Weekly Performance</h2>

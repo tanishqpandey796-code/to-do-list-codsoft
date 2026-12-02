@@ -37,6 +37,7 @@ const listHeadingEl = document.getElementById("list-heading");
 const motivationTextEl = document.getElementById("motivation-text");
 const filterButtons = document.querySelectorAll(".btn-filter");
 const categoryFilterButtons = document.querySelectorAll(".btn-category-filter");
+const tasksViewEl = document.getElementById("tasks-view");
 const taskList = document.getElementById("task-list");
 const emptyState = document.getElementById("empty-state");
 
@@ -75,6 +76,7 @@ let searchQuery = "";
 let editingTaskId = null;
 let editingTemplateId = null;
 let selectedWeekOffset = 0; // 0 = current week, -1 = previous week, +1 = next week
+let currentView = "tasks"; // "tasks" | "weekly"
 
 // Preserve existing categories and map legacy "Study" cleanly to "School"
 function normalizeCategory(category) {
@@ -790,16 +792,31 @@ function updateCounters() {
   }
 }
 
-// Sync active state on both sidebar Menu and top filter pills
+// Sync active state on both sidebar Menu and top filter pills, plus view visibility
 function syncFilterButtons() {
+  const isWeeklyView = currentView === "weekly";
+
+  if (tasksViewEl) {
+    tasksViewEl.hidden = isWeeklyView;
+  }
+  if (weeklySection) {
+    weeklySection.hidden = !isWeeklyView;
+  }
+  if (navWeeklyBtn) {
+    navWeeklyBtn.classList.toggle("active", isWeeklyView);
+    navWeeklyBtn.setAttribute("aria-pressed", String(isWeeklyView));
+  }
+
   filterButtons.forEach((btn) => {
-    const isActive = btn.dataset.filter === currentFilter;
+    const matchesFilter = btn.dataset.filter === currentFilter;
+    const isSidebarBtn = btn.classList.contains("nav-item");
+    const isActive = isSidebarBtn ? !isWeeklyView && matchesFilter : matchesFilter;
     btn.classList.toggle("active", isActive);
     btn.setAttribute("aria-pressed", String(isActive));
   });
 
   categoryFilterButtons.forEach((btn) => {
-    const isActive = btn.dataset.category === currentCategory;
+    const isActive = !isWeeklyView && btn.dataset.category === currentCategory;
     btn.classList.toggle("active", isActive);
     btn.setAttribute("aria-pressed", String(isActive));
   });
@@ -1528,6 +1545,7 @@ function render() {
 
 // Event Listeners
 brandResetBtn.addEventListener("click", () => {
+  currentView = "tasks";
   currentFilter = "all";
   currentCategory = "all";
   searchQuery = "";
@@ -1539,6 +1557,8 @@ brandResetBtn.addEventListener("click", () => {
 
 if (navDailyBtn) {
   navDailyBtn.addEventListener("click", () => {
+    currentView = "tasks";
+    render();
     if (dailyWorkSection && typeof dailyWorkSection.scrollIntoView === "function") {
       dailyWorkSection.scrollIntoView({ behavior: "smooth" });
     }
@@ -1548,9 +1568,11 @@ if (navDailyBtn) {
 
 if (navWeeklyBtn) {
   navWeeklyBtn.addEventListener("click", () => {
-    if (weeklySection && typeof weeklySection.scrollIntoView === "function") {
-      weeklySection.scrollIntoView({ behavior: "smooth" });
-    }
+    currentView = "weekly";
+    editingTaskId = null;
+    editingTemplateId = null;
+    setMessage("");
+    render();
   });
 }
 
@@ -1590,6 +1612,8 @@ quickAddBtn.addEventListener("click", () => {
 });
 
 searchToggleBtn.addEventListener("click", () => {
+  currentView = "tasks";
+  render();
   searchInput.focus();
 });
 
@@ -1633,6 +1657,7 @@ searchInput.addEventListener("input", (event) => {
 
 filterButtons.forEach((button) => {
   button.addEventListener("click", () => {
+    currentView = "tasks";
     currentFilter = button.dataset.filter;
     editingTaskId = null;
     setMessage("");
@@ -1642,6 +1667,7 @@ filterButtons.forEach((button) => {
 
 categoryFilterButtons.forEach((button) => {
   button.addEventListener("click", () => {
+    currentView = "tasks";
     const clickedCategory = button.dataset.category;
     currentCategory =
       currentCategory === clickedCategory ? "all" : clickedCategory;
