@@ -10,6 +10,7 @@ const PRIORITIES = ["Low", "Medium", "High"];
 // DOM elements
 const brandResetBtn = document.getElementById("brand-reset-btn");
 const navDailyBtn = document.getElementById("nav-daily-btn");
+const navWeeklyBtn = document.getElementById("nav-weekly-btn");
 const currentDateEl = document.getElementById("current-date");
 const greetingTitleEl = document.getElementById("greeting-title");
 const dashboardSummaryEl = document.getElementById("dashboard-summary");
@@ -49,6 +50,21 @@ const dailyMessage = document.getElementById("daily-message");
 const dailyTemplateList = document.getElementById("daily-template-list");
 const dailyEmptyState = document.getElementById("daily-empty-state");
 
+// Weekly Performance DOM elements
+const weeklySection = document.getElementById("weekly-performance-section");
+const weeklyRangeLabelEl = document.getElementById("weekly-range-label");
+const prevWeekBtn = document.getElementById("prev-week-btn");
+const thisWeekBtn = document.getElementById("this-week-btn");
+const nextWeekBtn = document.getElementById("next-week-btn");
+const weeklyCompletedCountEl = document.getElementById("weekly-completed-count");
+const weeklyPendingCountEl = document.getElementById("weekly-pending-count");
+const weeklyPercentEl = document.getElementById("weekly-percent");
+const weeklyProgressFillEl = document.getElementById("weekly-progress-fill");
+const weeklyComparisonEl = document.getElementById("weekly-comparison");
+const weeklyBarChartEl = document.getElementById("weekly-bar-chart");
+const weeklyDailySummaryEl = document.getElementById("weekly-daily-summary");
+const weeklyCategoryListEl = document.getElementById("weekly-category-list");
+
 // Application state
 let tasks = loadTasks();
 let dailyTemplates = loadDailyTemplates();
@@ -58,6 +74,7 @@ let currentCategory = "all"; // "all" | category name
 let searchQuery = "";
 let editingTaskId = null;
 let editingTemplateId = null;
+let selectedWeekOffset = 0; // 0 = current week, -1 = previous week, +1 = next week
 
 // Preserve existing categories and map legacy "Study" cleanly to "School"
 function normalizeCategory(category) {
@@ -108,18 +125,35 @@ function loadTasks() {
           typeof task.text === "string" &&
           task.text.trim() !== ""
       )
-      .map((task) => ({
-        id: task.id ? String(task.id) : createTaskId(),
-        text: task.text.trim(),
-        completed: Boolean(task.completed),
-        category: normalizeCategory(task.category),
-        priority: PRIORITIES.includes(task.priority) ? task.priority : "Medium",
-        dueDate: typeof task.dueDate === "string" ? task.dueDate : "",
-        dueTime: typeof task.dueTime === "string" ? task.dueTime : "",
-        dailyTemplateId:
-          typeof task.dailyTemplateId === "string" ? task.dailyTemplateId : "",
-        dailyDate: typeof task.dailyDate === "string" ? task.dailyDate : "",
-      }));
+      .map((task) => {
+        const isCompleted = Boolean(task.completed);
+        const fallbackDate =
+          (typeof task.dailyDate === "string" && task.dailyDate) ||
+          (typeof task.dueDate === "string" && task.dueDate) ||
+          getTodayDateString();
+
+        return {
+          id: task.id ? String(task.id) : createTaskId(),
+          text: task.text.trim(),
+          completed: isCompleted,
+          category: normalizeCategory(task.category),
+          priority: PRIORITIES.includes(task.priority) ? task.priority : "Medium",
+          dueDate: typeof task.dueDate === "string" ? task.dueDate : "",
+          dueTime: typeof task.dueTime === "string" ? task.dueTime : "",
+          dailyTemplateId:
+            typeof task.dailyTemplateId === "string" ? task.dailyTemplateId : "",
+          dailyDate: typeof task.dailyDate === "string" ? task.dailyDate : "",
+          createdDate:
+            typeof task.createdDate === "string" && task.createdDate
+              ? task.createdDate
+              : fallbackDate,
+          completedDate: isCompleted
+            ? typeof task.completedDate === "string" && task.completedDate
+              ? task.completedDate
+              : fallbackDate
+            : "",
+        };
+      });
   } catch (error) {
     console.error("Could not load tasks from Local Storage:", error);
     return [];
@@ -284,6 +318,8 @@ function syncDailyTasksForDate(todayStr = getTodayDateString()) {
       dueTime: "",
       dailyTemplateId: template.id,
       dailyDate: todayStr,
+      createdDate: todayStr,
+      completedDate: "",
     });
 
     template.lastGeneratedDate = todayStr;
@@ -299,6 +335,7 @@ function syncDailyTasksForDate(todayStr = getTodayDateString()) {
 function applyTheme(theme) {
   const isDark = theme === "dark";
   document.body.classList.toggle("dark-theme", isDark);
+  themeToggleBtn.textContent = isDark ? "\u2600" : "\u263E";
   themeToggleBtn.setAttribute("aria-pressed", String(isDark));
   themeToggleBtn.setAttribute(
     "aria-label",
@@ -453,6 +490,8 @@ function addTask(text, category, priority, dueDate, dueTime) {
     dueTime: normalizedTime,
     dailyTemplateId: "",
     dailyDate: "",
+    createdDate: getTodayDateString(),
+    completedDate: "",
   };
 
   tasks.unshift(newTask);
@@ -467,9 +506,15 @@ function addTask(text, category, priority, dueDate, dueTime) {
 
 // Toggle a task between completed and pending
 function toggleTaskStatus(taskId) {
+  const todayStr = getTodayDateString();
   tasks = tasks.map((task) => {
     if (task.id === taskId) {
-      return { ...task, completed: !task.completed };
+      const nextCompleted = !task.completed;
+      return {
+        ...task,
+        completed: nextCompleted,
+        completedDate: nextCompleted ? todayStr : "",
+      };
     }
     return task;
   });
@@ -1167,6 +1212,286 @@ function renderDailyTemplates() {
   });
 }
 
+// Get Monday-Sunday week dates and readable label for a given week offset
+function getWeekInfo(weekOffset = 0) {
+  const now = new Date();
+  const dayOfWeek = now.getDay(); // 0 = Sun, 1 = Mon, ... 6 = Sat
+  const diffToMonday = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
+  const monday = new Date(
+    now.getFullYear(),
+    now.getMonth(),
+    now.getDate() + diffToMonday + weekOffset * 7
+  );
+
+  const dayNames = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+  const days = [];
+  for (let i = 0; i < 7; i += 1) {
+    const d = new Date(
+      monday.getFullYear(),
+      monday.getMonth(),
+      monday.getDate() + i
+    );
+    days.push({
+      dateStr: getTodayDateString(d),
+      label: dayNames[i],
+    });
+  }
+
+  const sunday = new Date(
+    monday.getFullYear(),
+    monday.getMonth(),
+    monday.getDate() + 6
+  );
+
+  const startFormatted = monday.toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+  });
+  const endFormatted = sunday.toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+
+  return {
+    days,
+    startDateStr: days[0].dateStr,
+    endDateStr: days[6].dateStr,
+    rangeLabel: `${startFormatted} - ${endFormatted}`,
+  };
+}
+
+// Compute weekly stats from saved tasks
+function calculateWeeklyStats(weekOffset = 0) {
+  const week = getWeekInfo(weekOffset);
+  const { startDateStr, endDateStr, days } = week;
+
+  const completedTasks = [];
+  const pendingTasks = [];
+
+  tasks.forEach((task) => {
+    if (task.completed) {
+      const doneDate =
+        task.completedDate || task.dailyDate || task.dueDate || task.createdDate;
+      if (doneDate >= startDateStr && doneDate <= endDateStr) {
+        completedTasks.push({ task, doneDate });
+      }
+    } else {
+      const targetDate = task.dueDate || task.dailyDate || task.createdDate;
+      if (targetDate >= startDateStr && targetDate <= endDateStr) {
+        pendingTasks.push(task);
+      }
+    }
+  });
+
+  const completed = completedTasks.length;
+  const pending = pendingTasks.length;
+  const total = completed + pending;
+  const percent = total === 0 ? 0 : Math.round((completed / total) * 100);
+
+  const dayCounts = days.map((day) => ({
+    ...day,
+    count: completedTasks.filter((entry) => entry.doneDate === day.dateStr).length,
+  }));
+
+  const dailyCompleted = completedTasks.filter(
+    (entry) => Boolean(entry.task.dailyTemplateId)
+  ).length;
+  const dailyPending = pendingTasks.filter(
+    (task) => Boolean(task.dailyTemplateId)
+  ).length;
+  const dailyTotal = dailyCompleted + dailyPending;
+  const dailyPercent =
+    dailyTotal === 0 ? 0 : Math.round((dailyCompleted / dailyTotal) * 100);
+
+  const categories = CATEGORIES.map((category) => {
+    const catCompleted = completedTasks.filter(
+      (entry) => entry.task.category === category
+    ).length;
+    const catPending = pendingTasks.filter(
+      (task) => task.category === category
+    ).length;
+    const catTotal = catCompleted + catPending;
+    const catPercent =
+      catTotal === 0 ? 0 : Math.round((catCompleted / catTotal) * 100);
+
+    return {
+      category,
+      completed: catCompleted,
+      pending: catPending,
+      total: catTotal,
+      percent: catPercent,
+    };
+  });
+
+  return {
+    ...week,
+    completed,
+    pending,
+    total,
+    percent,
+    dayCounts,
+    dailyWork: {
+      completed: dailyCompleted,
+      pending: dailyPending,
+      total: dailyTotal,
+      percent: dailyPercent,
+    },
+    categories,
+  };
+}
+
+// Build a single stat box for Daily Work weekly summary
+function createDailyStatBox(value, label) {
+  const box = document.createElement("div");
+  box.className = "daily-stat-box";
+
+  const num = document.createElement("strong");
+  num.className = "daily-stat-num";
+  num.textContent = value;
+
+  const lbl = document.createElement("span");
+  lbl.className = "daily-stat-lbl";
+  lbl.textContent = label;
+
+  box.append(num, lbl);
+  return box;
+}
+
+// Render the Weekly Performance dashboard
+function renderWeeklyPerformance() {
+  if (!weeklySection || !weeklyBarChartEl) {
+    return;
+  }
+
+  const currentStats = calculateWeeklyStats(selectedWeekOffset);
+  const prevStats = calculateWeeklyStats(selectedWeekOffset - 1);
+  const todayStr = getTodayDateString();
+
+  if (weeklyRangeLabelEl) {
+    const prefix =
+      selectedWeekOffset === 0
+        ? "This Week: "
+        : selectedWeekOffset === -1
+        ? "Last Week: "
+        : selectedWeekOffset === 1
+        ? "Next Week: "
+        : "";
+    weeklyRangeLabelEl.textContent = `${prefix}${currentStats.rangeLabel}`;
+  }
+
+  if (thisWeekBtn) {
+    thisWeekBtn.classList.toggle("active", selectedWeekOffset === 0);
+  }
+
+  weeklyCompletedCountEl.textContent = currentStats.completed;
+  weeklyPendingCountEl.textContent = currentStats.pending;
+  weeklyPercentEl.textContent = `${currentStats.percent}%`;
+  weeklyProgressFillEl.style.width = `${currentStats.percent}%`;
+
+  // Previous week comparison (hide if previous week has no data)
+  if (weeklyComparisonEl) {
+    if (prevStats.total === 0) {
+      weeklyComparisonEl.hidden = true;
+      weeklyComparisonEl.textContent = "";
+      weeklyComparisonEl.className = "weekly-comparison";
+    } else {
+      weeklyComparisonEl.hidden = false;
+      const diff = currentStats.percent - prevStats.percent;
+      if (diff > 0) {
+        weeklyComparisonEl.className = "weekly-comparison up";
+        weeklyComparisonEl.textContent = `+${diff}% vs previous week (${prevStats.percent}%)`;
+      } else if (diff < 0) {
+        weeklyComparisonEl.className = "weekly-comparison down";
+        weeklyComparisonEl.textContent = `${diff}% vs previous week (${prevStats.percent}%)`;
+      } else {
+        weeklyComparisonEl.className = "weekly-comparison same";
+        weeklyComparisonEl.textContent = `Same as previous week (${prevStats.percent}%)`;
+      }
+    }
+  }
+
+  // 7-day bar chart
+  weeklyBarChartEl.innerHTML = "";
+  const maxDayCount = Math.max(1, ...currentStats.dayCounts.map((d) => d.count));
+
+  currentStats.dayCounts.forEach((day) => {
+    const col = document.createElement("div");
+    col.className = day.dateStr === todayStr ? "bar-col today" : "bar-col";
+
+    const countEl = document.createElement("span");
+    countEl.className = "bar-count";
+    countEl.textContent = day.count;
+
+    const track = document.createElement("div");
+    track.className = "bar-track";
+
+    const fill = document.createElement("div");
+    fill.className = day.count === 0 ? "bar-fill zero" : "bar-fill";
+    const heightPercent =
+      day.count === 0 ? 5 : Math.max(12, Math.round((day.count / maxDayCount) * 100));
+    fill.style.height = `${heightPercent}%`;
+    track.appendChild(fill);
+
+    const dayEl = document.createElement("span");
+    dayEl.className = "bar-day";
+    dayEl.textContent = day.label;
+
+    col.append(countEl, track, dayEl);
+    weeklyBarChartEl.appendChild(col);
+  });
+
+  // Daily Work weekly summary
+  if (weeklyDailySummaryEl) {
+    weeklyDailySummaryEl.innerHTML = "";
+    weeklyDailySummaryEl.append(
+      createDailyStatBox(currentStats.dailyWork.completed, "Completed"),
+      createDailyStatBox(currentStats.dailyWork.pending, "Pending"),
+      createDailyStatBox(`${currentStats.dailyWork.percent}%`, "Done Rate")
+    );
+  }
+
+  // Category-wise summary
+  if (weeklyCategoryListEl) {
+    weeklyCategoryListEl.innerHTML = "";
+    currentStats.categories.forEach((cat) => {
+      const row = document.createElement("li");
+      row.className = "weekly-cat-row";
+
+      const top = document.createElement("div");
+      top.className = "weekly-cat-top";
+
+      const name = document.createElement("span");
+      name.className = "weekly-cat-name";
+
+      const dot = document.createElement("span");
+      dot.className = `list-dot dot-${cat.category.toLowerCase()}`;
+      dot.setAttribute("aria-hidden", "true");
+
+      const nameText = document.createElement("span");
+      nameText.textContent = cat.category;
+      name.append(dot, nameText);
+
+      const count = document.createElement("span");
+      count.className = "weekly-cat-count";
+      count.textContent = `${cat.completed}/${cat.total} done`;
+
+      top.append(name, count);
+
+      const track = document.createElement("div");
+      track.className = "weekly-cat-track";
+
+      const fill = document.createElement("div");
+      fill.className = "weekly-cat-fill";
+      fill.style.width = `${cat.percent}%`;
+      track.appendChild(fill);
+
+      row.append(top, track);
+      weeklyCategoryListEl.appendChild(row);
+    });
+  }
+}
+
 // Render the full UI based on current state
 function render() {
   updateCounters();
@@ -1198,6 +1523,7 @@ function render() {
   }
 
   renderDailyTemplates();
+  renderWeeklyPerformance();
 }
 
 // Event Listeners
@@ -1217,6 +1543,35 @@ if (navDailyBtn) {
       dailyWorkSection.scrollIntoView({ behavior: "smooth" });
     }
     dailyInput.focus();
+  });
+}
+
+if (navWeeklyBtn) {
+  navWeeklyBtn.addEventListener("click", () => {
+    if (weeklySection && typeof weeklySection.scrollIntoView === "function") {
+      weeklySection.scrollIntoView({ behavior: "smooth" });
+    }
+  });
+}
+
+if (prevWeekBtn) {
+  prevWeekBtn.addEventListener("click", () => {
+    selectedWeekOffset -= 1;
+    renderWeeklyPerformance();
+  });
+}
+
+if (thisWeekBtn) {
+  thisWeekBtn.addEventListener("click", () => {
+    selectedWeekOffset = 0;
+    renderWeeklyPerformance();
+  });
+}
+
+if (nextWeekBtn) {
+  nextWeekBtn.addEventListener("click", () => {
+    selectedWeekOffset += 1;
+    renderWeeklyPerformance();
   });
 }
 
