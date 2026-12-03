@@ -91,7 +91,211 @@
     </div>
   </div>
 
-  <div class="page-wrapper">
+  <!-- Page 1: Authentication Screen (Login / Create Account) -->
+  <section id="auth-screen" class="auth-screen" aria-label="Sign in to Daylist">
+    <header class="auth-topbar">
+      <div class="brand">
+        <span class="brand-icon" aria-hidden="true">&#10022;</span>
+        <span class="brand-name">Daylist</span>
+      </div>
+
+      <div class="auth-topbar-right">
+        <span class="auth-tagline">Plan &bull; Organize &bull; Achieve</span>
+        <button
+          type="button"
+          id="auth-theme-toggle"
+          class="icon-circle-btn"
+          aria-label="Toggle dark mode"
+          aria-pressed="false"
+          title="Toggle dark mode"
+        >
+          &#9680;
+        </button>
+      </div>
+    </header>
+
+    <div class="auth-center">
+      <div class="auth-card">
+        <!-- Sign In Form -->
+        <form id="login-form" class="auth-form" novalidate>
+          <div class="auth-header">
+            <h1 class="auth-title">Welcome <span class="accent-text">Back!</span></h1>
+            <p class="auth-subtitle">Login to continue your journey</p>
+          </div>
+
+          <div class="auth-field">
+            <label for="login-email" class="sr-only">Email address</label>
+            <span class="auth-field-icon" aria-hidden="true">&#9993;</span>
+            <input
+              type="email"
+              id="login-email"
+              class="auth-input"
+              placeholder="Email address"
+              autocomplete="email"
+            />
+          </div>
+
+          <div class="auth-field">
+            <label for="login-password" class="sr-only">Password</label>
+            <span class="auth-field-icon" aria-hidden="true">&#128274;</span>
+            <input
+              type="password"
+              id="login-password"
+              class="auth-input"
+              placeholder="Password"
+              autocomplete="current-password"
+            />
+            <button
+              type="button"
+              id="toggle-login-password"
+              class="auth-eye-btn"
+              aria-label="Show password"
+              title="Show password"
+            >
+              &#128065;
+            </button>
+          </div>
+
+          <div class="auth-options">
+            <label class="remember-label">
+              <input type="checkbox" id="remember-me" class="remember-checkbox" />
+              <span>Remember me</span>
+            </label>
+            <button type="button" id="forgot-password-btn" class="auth-link-btn">
+              Forgot password?
+            </button>
+          </div>
+
+          <p id="login-message" class="form-message auth-msg" role="alert" aria-live="polite"></p>
+
+          <button type="submit" class="btn btn-primary-pill auth-submit-btn">
+            Sign In &rarr;
+          </button>
+
+          <div class="auth-divider"><span>Don't have an account?</span></div>
+
+          <button type="button" id="show-signup-btn" class="btn auth-secondary-btn">
+            Create an Account
+          </button>
+
+          <button type="button" id="demo-login-btn" class="auth-demo-btn">
+            Quick Demo: genelia@daylist.app / 123456
+          </button>
+        </form>
+
+        <!-- Create Account Form -->
+        <form id="signup-form" class="auth-form" novalidate hidden>
+          <div class="auth-header">
+            <h1 class="auth-title">Create <span class="accent-text">Account</span></h1>
+            <p class="auth-subtitle">Sign up to start organizing your day</p>
+          </div>
+
+          <div class="auth-field">
+            <label for="signup-name" class="sr-only">Full name</label>
+            <span class="auth-field-icon" aria-hidden="true">&#128100;</span>
+            <input
+              type="text"
+              id="signup-name"
+              class="auth-input"
+              placeholder="Full name (e.g. Genelia)"
+              maxlength="30"
+              autocomplete="name"
+            />
+          </div>
+
+          <div class="auth-field">
+            <label for="signup-email" class="sr-only">Email address</label>
+            <span class="auth-field-icon" aria-hidden="true">&#9993;</span>
+            <input
+              type="email"
+              id="signup-email"
+              class="auth-input"
+              placeholder="Email address"
+              autocomplete="email"
+            />
+          </div>
+
+          <div class="auth-field">
+            <label for="signup-password" class="sr-only">Password</label>
+            <span class="auth-field-icon" aria-hidden="true">&#128274;</span>
+            <input
+              type="password"
+              id="signup-password"
+              class="auth-input"
+              placeholder="Password (min 4 characters)"
+              autocomplete="new-password"
+            />
+            <button
+              type="button"
+              id="toggle-signup-password"
+              class="auth-eye-btn"
+              aria-label="Show password"
+              title="Show password"
+            >
+              &#128065;
+            </button>
+          </div>
+
+          <p id="signup-message" class="form-message auth-msg" role="alert" aria-live="polite"></p>
+
+          <button type="submit" class="btn btn-primary-pill auth-submit-btn">
+            Create Account &rarr;
+          </button>
+
+          <div class="auth-divider"><span>Already have an account?</span></div>
+
+          <button type="button" id="show-login-btn" class="btn auth-secondary-btn">
+            Back to Sign In
+          </button>
+        </form>
+
+        <!-- Forgot Password Form -->
+        <form id="forgot-form" class="auth-form" novalidate hidden>
+          <div class="auth-header">
+            <h1 class="auth-title">Reset <span class="accent-text">Password</span></h1>
+            <p class="auth-subtitle">Enter your registered email to update password</p>
+          </div>
+
+          <div class="auth-field">
+            <label for="reset-email" class="sr-only">Registered email</label>
+            <span class="auth-field-icon" aria-hidden="true">&#9993;</span>
+            <input
+              type="email"
+              id="reset-email"
+              class="auth-input"
+              placeholder="Registered email address"
+              autocomplete="email"
+            />
+          </div>
+
+          <div class="auth-field">
+            <label for="reset-password" class="sr-only">New password</label>
+            <span class="auth-field-icon" aria-hidden="true">&#128274;</span>
+            <input
+              type="password"
+              id="reset-password"
+              class="auth-input"
+              placeholder="New password (min 4 characters)"
+              autocomplete="new-password"
+            />
+          </div>
+
+          <p id="forgot-message" class="form-message auth-msg" role="alert" aria-live="polite"></p>
+
+          <button type="submit" class="btn btn-primary-pill auth-submit-btn">
+            Update Password
+          </button>
+
+          <button type="button" id="forgot-back-btn" class="btn auth-secondary-btn">
+            Back to Sign In
+          </button>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <!-- Page 2: To-Do Dashboard -->
+  <div id="app-screen" class="page-wrapper" hidden>
     <div class="app-shell">
       <!-- Left Sidebar -->
       <aside class="sidebar" aria-label="Task navigation">
@@ -209,6 +413,10 @@
               <button type="button" id="user-name-cancel" class="btn btn-cancel user-cancel-btn">Cancel</button>
             </div>
           </form>
+
+          <button type="button" id="logout-btn" class="btn btn-action logout-btn">
+            Sign Out
+          </button>
         </div>
       </aside>
 

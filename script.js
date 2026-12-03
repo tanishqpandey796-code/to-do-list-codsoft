@@ -4,15 +4,51 @@ const DAILY_TEMPLATES_KEY = "todo_list_daily_templates";
 const STREAK_STORAGE_KEY = "todo_list_daily_streak";
 const THEME_STORAGE_KEY = "todo_list_theme";
 const USER_NAME_KEY = "todo_list_user_name";
+const ACCOUNTS_KEY = "todo_list_accounts";
+const SESSION_KEY = "todo_list_session";
 const DEFAULT_USER_NAME = "Genelia";
+const DEFAULT_DEMO_ACCOUNT = {
+  name: "Genelia",
+  email: "genelia@daylist.app",
+  password: "123456",
+};
 
 const CATEGORIES = ["Personal", "School", "Projects", "Work", "Shopping", "Other"];
 const PRIORITIES = ["Low", "Medium", "High"];
 
-// DOM elements
+// Auth DOM elements (Page 1)
+const authScreenEl = document.getElementById("auth-screen");
+const appScreenEl = document.getElementById("app-screen");
+const authThemeToggleBtn = document.getElementById("auth-theme-toggle");
+const loginForm = document.getElementById("login-form");
+const loginEmailInput = document.getElementById("login-email");
+const loginPasswordInput = document.getElementById("login-password");
+const toggleLoginPasswordBtn = document.getElementById("toggle-login-password");
+const rememberMeInput = document.getElementById("remember-me");
+const forgotPasswordBtn = document.getElementById("forgot-password-btn");
+const loginMessage = document.getElementById("login-message");
+const showSignupBtn = document.getElementById("show-signup-btn");
+const demoLoginBtn = document.getElementById("demo-login-btn");
+
+const signupForm = document.getElementById("signup-form");
+const signupNameInput = document.getElementById("signup-name");
+const signupEmailInput = document.getElementById("signup-email");
+const signupPasswordInput = document.getElementById("signup-password");
+const toggleSignupPasswordBtn = document.getElementById("toggle-signup-password");
+const signupMessage = document.getElementById("signup-message");
+const showLoginBtn = document.getElementById("show-login-btn");
+
+const forgotForm = document.getElementById("forgot-form");
+const resetEmailInput = document.getElementById("reset-email");
+const resetPasswordInput = document.getElementById("reset-password");
+const forgotMessage = document.getElementById("forgot-message");
+const forgotBackBtn = document.getElementById("forgot-back-btn");
+
+// DOM elements (Page 2)
 const brandResetBtn = document.getElementById("brand-reset-btn");
 const navDailyBtn = document.getElementById("nav-daily-btn");
 const navWeeklyBtn = document.getElementById("nav-weekly-btn");
+const logoutBtn = document.getElementById("logout-btn");
 const userProfileBtn = document.getElementById("user-profile-btn");
 const userAvatarEl = document.getElementById("user-avatar");
 const userNameDisplayEl = document.getElementById("user-name-display");
@@ -342,17 +378,21 @@ function syncDailyTasksForDate(todayStr = getTodayDateString()) {
   if (templatesChanged) saveDailyTemplates();
 }
 
-// Apply light or dark theme
+// Apply light or dark theme to both Auth screen and Dashboard
 function applyTheme(theme) {
   const isDark = theme === "dark";
   document.body.classList.toggle("dark-theme", isDark);
-  themeToggleBtn.textContent = isDark ? "\u2600" : "\u263E";
-  themeToggleBtn.setAttribute("aria-pressed", String(isDark));
-  themeToggleBtn.setAttribute(
-    "aria-label",
-    isDark ? "Switch to light mode" : "Switch to dark mode"
-  );
-  themeToggleBtn.title = isDark ? "Switch to light mode" : "Switch to dark mode";
+
+  [themeToggleBtn, authThemeToggleBtn].forEach((btn) => {
+    if (!btn) return;
+    btn.textContent = isDark ? "\u2600" : "\u263E";
+    btn.setAttribute("aria-pressed", String(isDark));
+    btn.setAttribute(
+      "aria-label",
+      isDark ? "Switch to light mode" : "Switch to dark mode"
+    );
+    btn.title = isDark ? "Switch to light mode" : "Switch to dark mode";
+  });
 }
 
 // Load saved theme preference
@@ -421,6 +461,140 @@ function updateHeaderDate() {
   }
 
   updateUserGreeting();
+}
+
+// --- Authentication Helpers (Page 1 <-> Page 2) ---
+function loadAccounts() {
+  try {
+    const saved = localStorage.getItem(ACCOUNTS_KEY);
+    const parsed = saved ? JSON.parse(saved) : null;
+    if (Array.isArray(parsed) && parsed.length > 0) {
+      return parsed.filter(
+        (acc) =>
+          acc &&
+          typeof acc.email === "string" &&
+          typeof acc.password === "string"
+      );
+    }
+  } catch (error) {
+    console.error("Could not load accounts:", error);
+  }
+  const seeded = [{ ...DEFAULT_DEMO_ACCOUNT }];
+  saveAccounts(seeded);
+  return seeded;
+}
+
+function saveAccounts(accounts) {
+  try {
+    localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(accounts));
+  } catch (error) {
+    console.error("Could not save accounts:", error);
+  }
+}
+
+function getSafeSessionStorage() {
+  try {
+    return typeof sessionStorage !== "undefined" ? sessionStorage : null;
+  } catch (error) {
+    return null;
+  }
+}
+
+function loadActiveSession() {
+  try {
+    const remembered = localStorage.getItem(SESSION_KEY);
+    if (remembered) {
+      const parsed = JSON.parse(remembered);
+      if (parsed && typeof parsed.email === "string") return parsed;
+    }
+  } catch (error) {
+    console.error("Could not read remembered session:", error);
+  }
+
+  try {
+    const store = getSafeSessionStorage();
+    const active = store ? store.getItem(SESSION_KEY) : null;
+    if (active) {
+      const parsed = JSON.parse(active);
+      if (parsed && typeof parsed.email === "string") return parsed;
+    }
+  } catch (error) {
+    console.error("Could not read active session:", error);
+  }
+  return null;
+}
+
+function saveSession(user, rememberMe) {
+  const payload = JSON.stringify({
+    name: user.name,
+    email: user.email,
+  });
+  try {
+    const store = getSafeSessionStorage();
+    if (rememberMe) {
+      localStorage.setItem(SESSION_KEY, payload);
+      if (store) store.removeItem(SESSION_KEY);
+    } else {
+      localStorage.removeItem(SESSION_KEY);
+      if (store) store.setItem(SESSION_KEY, payload);
+    }
+  } catch (error) {
+    console.error("Could not save session:", error);
+  }
+}
+
+function clearSession() {
+  try {
+    localStorage.removeItem(SESSION_KEY);
+    const store = getSafeSessionStorage();
+    if (store) store.removeItem(SESSION_KEY);
+  } catch (error) {
+    console.error("Could not clear session:", error);
+  }
+}
+
+function setAuthMessage(el, text, isSuccess = false) {
+  if (!el) return;
+  el.textContent = text;
+  el.classList.toggle("success", Boolean(isSuccess));
+}
+
+function setAuthMode(mode) {
+  if (loginForm) loginForm.hidden = mode !== "login";
+  if (signupForm) signupForm.hidden = mode !== "signup";
+  if (forgotForm) forgotForm.hidden = mode !== "forgot";
+  setAuthMessage(loginMessage, "");
+  setAuthMessage(signupMessage, "");
+  setAuthMessage(forgotMessage, "");
+}
+
+function showAuthScreen(mode = "login") {
+  if (authScreenEl) authScreenEl.hidden = false;
+  if (appScreenEl) appScreenEl.hidden = true;
+  setAuthMode(mode);
+}
+
+function enterApp(user) {
+  if (user && typeof user.name === "string" && user.name.trim()) {
+    userName = user.name.trim();
+    saveUserName(userName);
+  }
+  if (authScreenEl) authScreenEl.hidden = true;
+  if (appScreenEl) appScreenEl.hidden = false;
+
+  updateHeaderDate();
+  evaluateStreakForNewDay();
+  syncDailyTasksForDate();
+  updateTodayStreak();
+  render();
+}
+
+function togglePasswordVisibility(inputEl, btnEl) {
+  if (!inputEl || !btnEl) return;
+  const showText = inputEl.type === "password";
+  inputEl.type = showText ? "text" : "password";
+  btnEl.setAttribute("aria-label", showText ? "Hide password" : "Show password");
+  btnEl.title = showText ? "Hide password" : "Show password";
 }
 
 // Show or clear friendly messages
@@ -1723,6 +1897,168 @@ themeToggleBtn.addEventListener("click", () => {
   saveTheme(nextTheme);
 });
 
+if (authThemeToggleBtn) {
+  authThemeToggleBtn.addEventListener("click", () => {
+    const isCurrentlyDark = document.body.classList.contains("dark-theme");
+    const nextTheme = isCurrentlyDark ? "light" : "dark";
+    applyTheme(nextTheme);
+    saveTheme(nextTheme);
+  });
+}
+
+if (toggleLoginPasswordBtn && loginPasswordInput) {
+  toggleLoginPasswordBtn.addEventListener("click", () => {
+    togglePasswordVisibility(loginPasswordInput, toggleLoginPasswordBtn);
+  });
+}
+
+if (toggleSignupPasswordBtn && signupPasswordInput) {
+  toggleSignupPasswordBtn.addEventListener("click", () => {
+    togglePasswordVisibility(signupPasswordInput, toggleSignupPasswordBtn);
+  });
+}
+
+if (showSignupBtn) {
+  showSignupBtn.addEventListener("click", () => {
+    setAuthMode("signup");
+    if (signupNameInput) signupNameInput.focus();
+  });
+}
+
+if (showLoginBtn) {
+  showLoginBtn.addEventListener("click", () => {
+    setAuthMode("login");
+    if (loginEmailInput) loginEmailInput.focus();
+  });
+}
+
+if (forgotPasswordBtn) {
+  forgotPasswordBtn.addEventListener("click", () => {
+    setAuthMode("forgot");
+    if (resetEmailInput) {
+      resetEmailInput.value = loginEmailInput ? loginEmailInput.value.trim() : "";
+      resetEmailInput.focus();
+    }
+  });
+}
+
+if (forgotBackBtn) {
+  forgotBackBtn.addEventListener("click", () => {
+    setAuthMode("login");
+    if (loginEmailInput) loginEmailInput.focus();
+  });
+}
+
+if (demoLoginBtn) {
+  demoLoginBtn.addEventListener("click", () => {
+    if (loginEmailInput) loginEmailInput.value = DEFAULT_DEMO_ACCOUNT.email;
+    if (loginPasswordInput) loginPasswordInput.value = DEFAULT_DEMO_ACCOUNT.password;
+    saveSession(DEFAULT_DEMO_ACCOUNT, Boolean(rememberMeInput && rememberMeInput.checked));
+    enterApp(DEFAULT_DEMO_ACCOUNT);
+  });
+}
+
+if (loginForm) {
+  loginForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const email = loginEmailInput ? loginEmailInput.value.trim().toLowerCase() : "";
+    const password = loginPasswordInput ? loginPasswordInput.value : "";
+
+    if (!email || !password) {
+      setAuthMessage(loginMessage, "Please enter both email address and password.");
+      return;
+    }
+
+    const accounts = loadAccounts();
+    const matched = accounts.find(
+      (acc) => acc.email.toLowerCase() === email && acc.password === password
+    );
+
+    if (!matched) {
+      setAuthMessage(
+        loginMessage,
+        "Invalid email or password. Try demo or Create an Account."
+      );
+      return;
+    }
+
+    setAuthMessage(loginMessage, "");
+    saveSession(matched, Boolean(rememberMeInput && rememberMeInput.checked));
+    enterApp(matched);
+  });
+}
+
+if (signupForm) {
+  signupForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const name = signupNameInput ? signupNameInput.value.trim() : "";
+    const email = signupEmailInput ? signupEmailInput.value.trim().toLowerCase() : "";
+    const password = signupPasswordInput ? signupPasswordInput.value : "";
+
+    if (!name || !email || !password) {
+      setAuthMessage(signupMessage, "Please fill in your name, email, and password.");
+      return;
+    }
+    if (password.length < 4) {
+      setAuthMessage(signupMessage, "Password must be at least 4 characters long.");
+      return;
+    }
+
+    const accounts = loadAccounts();
+    const exists = accounts.some((acc) => acc.email.toLowerCase() === email);
+    if (exists) {
+      setAuthMessage(signupMessage, "An account with this email already exists.");
+      return;
+    }
+
+    const newAccount = { name, email, password };
+    accounts.push(newAccount);
+    saveAccounts(accounts);
+    setAuthMessage(signupMessage, "");
+    saveSession(newAccount, true);
+    enterApp(newAccount);
+  });
+}
+
+if (forgotForm) {
+  forgotForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const email = resetEmailInput ? resetEmailInput.value.trim().toLowerCase() : "";
+    const nextPassword = resetPasswordInput ? resetPasswordInput.value : "";
+
+    if (!email || !nextPassword) {
+      setAuthMessage(forgotMessage, "Please enter your email and a new password.");
+      return;
+    }
+    if (nextPassword.length < 4) {
+      setAuthMessage(forgotMessage, "New password must be at least 4 characters.");
+      return;
+    }
+
+    const accounts = loadAccounts();
+    const idx = accounts.findIndex((acc) => acc.email.toLowerCase() === email);
+    if (idx === -1) {
+      setAuthMessage(forgotMessage, "No account found with that email.");
+      return;
+    }
+
+    accounts[idx].password = nextPassword;
+    saveAccounts(accounts);
+    if (resetPasswordInput) resetPasswordInput.value = "";
+    setAuthMode("login");
+    if (loginEmailInput) loginEmailInput.value = email;
+    setAuthMessage(loginMessage, "Password updated! Please sign in.", true);
+  });
+}
+
+if (logoutBtn) {
+  logoutBtn.addEventListener("click", () => {
+    clearSession();
+    if (loginPasswordInput) loginPasswordInput.value = "";
+    showAuthScreen("login");
+  });
+}
+
 if (userProfileBtn && userNameForm && userNameInput) {
   userProfileBtn.addEventListener("click", () => {
     userProfileBtn.hidden = true;
@@ -1764,10 +2100,11 @@ if (userNameCancelBtn && userNameForm && userProfileBtn) {
   });
 }
 
-// Initialize date, theme, daily tasks, streak, and UI on page load
-updateHeaderDate();
+// Initialize theme and check active session (Page 1 Auth vs Page 2 To-Do App)
 applyTheme(loadTheme());
-evaluateStreakForNewDay();
-syncDailyTasksForDate();
-updateTodayStreak();
-render();
+const initialSession = loadActiveSession();
+if (initialSession || !authScreenEl) {
+  enterApp(initialSession);
+} else {
+  showAuthScreen("login");
+}
